@@ -27,6 +27,7 @@
 v0.1.8 之后还没发版的改动（发版时写进 CHANGELOG）：
 - 修复：Windows 上点任务栏的 reicky 图标会把贴纸最小化。贴纸窗口改为不进任务栏（`skipTaskbar`，主窗口在 tauri.conf.json，其他贴纸在 lib.rs `build_note_window`），入口只留托盘。
 - 修复：Windows 上点托盘图标，列表面板常显示不全、底部按钮点不到。弹出时按目标屏幕的缩放算尺寸，并每次 `set_size` 摆正（`place_list`）。
+- 改进：所有窗口都不显示滚动条（Windows 上原本是常驻的竖滚动条），仍可滚动。
 
 发版流程：
 

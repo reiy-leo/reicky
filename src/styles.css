@@ -1,5 +1,13 @@
 /* reicky：便签颜色 × 平台观感。平台由 main.ts 写在 html[data-platform]，颜色由 main.ts 写进 --paper。 */
 
+/* 不显示滚动条（Windows/Linux 默认是常驻的粗滚动条），滚轮和触控板照常能滚 */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
 :root {
   --paper: #fff7b1;
   --paper-edge: #f0e48a;
