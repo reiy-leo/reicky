@@ -544,17 +544,22 @@ fn place_list(app: &AppHandle, anchor: (f64, f64), below: bool) {
     let Some(w) = app.get_webview_window("list") else {
         return;
     };
-    let sf = w.scale_factor().unwrap_or(1.0);
-    let (lw, lh) = (LIST_W * sf, LIST_H * sf);
-    let (mut x, mut y) = (
-        anchor.0 - lw / 2.0,
-        if below { anchor.1 } else { anchor.1 - lh },
-    );
     let mon = app
         .monitor_from_point(anchor.0, anchor.1)
         .ok()
         .flatten()
         .or_else(|| app.primary_monitor().ok().flatten());
+    // 按目标屏幕的缩放算尺寸：Windows 上窗口记着的缩放可能是上次所在屏幕的（或隐藏时没更新），
+    // 用错了面板会比内容小，右边和底部的按钮被裁掉
+    let sf = mon
+        .as_ref()
+        .map(|m| m.scale_factor())
+        .unwrap_or_else(|| w.scale_factor().unwrap_or(1.0));
+    let (lw, lh) = (LIST_W * sf, LIST_H * sf);
+    let (mut x, mut y) = (
+        anchor.0 - lw / 2.0,
+        if below { anchor.1 } else { anchor.1 - lh },
+    );
     if let Some(m) = mon {
         let wa = m.work_area();
         let (l, t) = (wa.position.x as f64, wa.position.y as f64);
@@ -564,6 +569,8 @@ fn place_list(app: &AppHandle, anchor: (f64, f64), below: bool) {
     }
     let t0 = Instant::now();
     let r1 = w.set_position(tauri::PhysicalPosition::new(x, y));
+    // 每次弹出都把尺寸摆正，免得跨屏或缩放变化后窗口比内容小
+    let _ = w.set_size(tauri::PhysicalSize::new(lw, lh));
     let r2 = w.show();
     let r3 = w.set_focus();
     let _ = w.emit("list-shown", ());
