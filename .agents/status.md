@@ -20,13 +20,12 @@
 | 最新正式版 | v0.1.8（2026-11-20） |
 | Rei 的 Mac 上装的 | 0.1.8（Windows 也是 0.1.8） |
 | 分支 | 只有 `main`，没有别的分支和 worktree |
-| main 最新 | 见 `git log`；本节下面列的是 v0.1.7 之后没发的 |
-| 下个版本号 | 0.1.8（小改）或 0.2.0 |
-| tag | v0.1.0 ~ v0.1.7，外加 9 个 `v0.1.0-alpha.*` 预发布 tag |
+| main 最新 | 见 `git log`；本节下面列的是 v0.1.8 之后没发的 |
+| 下个版本号 | 0.1.9（小改）或 0.2.0 |
+| tag | v0.1.0 ~ v0.1.8，外加 9 个 `v0.1.0-alpha.*` 预发布 tag |
 
-v0.1.7 之后还没发版的改动（发版时写进 CHANGELOG）：
-- 新增：大字多了两档，⌘L 依次切换小（屏幕 35%）、大（75%）、全屏。
-- 修复：macOS 上启动时主贴纸为空仍会弹出（tauri.macos.conf.json 的 windows 数组整个替换主配置，缺了 `"visible": false`；0.1.7 只在 Windows/Linux 生效）。
+v0.1.8 之后还没发版的改动（发版时写进 CHANGELOG）：
+- 修复：Windows 上点任务栏的 reicky 图标会把贴纸最小化。贴纸窗口改为不进任务栏（`skipTaskbar`，主窗口在 tauri.conf.json，其他贴纸在 lib.rs `build_note_window`），入口只留托盘。
 
 发版流程：
 
