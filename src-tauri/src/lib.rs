@@ -229,7 +229,9 @@ fn build_note_window(app: &AppHandle, id: &str, pos: Option<(f64, f64)>) -> Res<
         .title("reicky")
         .inner_size(300.0, 300.0)
         .min_inner_size(220.0, 180.0)
-        .always_on_top(true),
+        .always_on_top(true)
+        // Windows/Linux：贴纸不占任务栏（点任务栏图标会把窗口最小化），入口在托盘
+        .skip_taskbar(true),
     );
     if let Some((x, y)) = pos {
         b = b.position(x, y);

@@ -23,6 +23,7 @@
         "dragDropEnabled": true,
         "decorations": false,
         "alwaysOnTop": true,
+        "skipTaskbar": true,
         "visible": false
       }
     ],
