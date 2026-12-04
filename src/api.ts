@@ -24,6 +24,23 @@ export const paperOf = (id: string, dark: boolean) => {
   return dark ? { paper: c.paperDark, edge: c.edgeDark } : { paper: c.paper, edge: c.edge };
 };
 
+/** 字色：取这张贴纸的色相，浅色外观用同色系的深色，深色外观用同色系的浅色；灰、白几乎没饱和度，就是中性的深灰/浅灰 */
+export const inkOf = (id: string, dark: boolean) => {
+  const hex = colorOf(id).dot;
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b),
+    d = max - min,
+    l = (max + min) / 2;
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = Math.round((h * 60 + 360) % 360);
+  const sat = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  const s = Math.round(Math.min(sat, dark ? 0.6 : 0.5) * 100);
+  const light = dark ? 88 : 20;
+  return { ink: `hsl(${h} ${s}% ${light}%)`, soft: `hsl(${h} ${s}% ${light}% / 0.55)` };
+};
+
 export interface SyncStatus {
   configured: boolean;
   signedIn: boolean;

@@ -4,7 +4,7 @@ import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition, Physic
 import { openPath, openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { hasRenderable, lineEnd, loadRender, onRenderChange, renderText, toggleTodo } from "./render";
 import { save } from "@tauri-apps/plugin-dialog";
-import { api, colorOf, COLORS, paperOf, type Note } from "./api";
+import { api, colorOf, COLORS, inkOf, paperOf, type Note } from "./api";
 import { isDark, onThemeChange, setThemeMode, themeMode, type ThemeMode } from "./theme";
 import { onLangChange, t } from "./i18n";
 import { $, applyI18n, hideTip } from "./common";
@@ -87,6 +87,9 @@ function setNote(n: Note, force = false) {
   const root = document.documentElement.style;
   root.setProperty("--paper", pe.paper);
   root.setProperty("--paper-edge", pe.edge);
+  const ink = inkOf(n.color, isDark);
+  root.setProperty("--ink", ink.ink);
+  root.setProperty("--ink-soft", ink.soft);
   swatches.querySelectorAll<HTMLElement>(".swatch").forEach((b) => {
     b.classList.toggle("active", b.dataset.swatch === c.id);
   });
