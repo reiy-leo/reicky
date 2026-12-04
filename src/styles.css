@@ -987,6 +987,18 @@ body.list-window .pane:not([hidden]) {
   box-shadow: 0 0 0 1px #3a82f7;
 }
 
+/* 等宽字体开关：关着时按钮淡一些，开着时实色 */
+.mono-btn {
+  opacity: 0.5;
+}
+.mono-btn[aria-pressed="true"] {
+  opacity: 1;
+}
+body.mono .editor,
+body.mono .big-text {
+  font-family: var(--mono);
+}
+
 /* ---------- 全屏大字 ---------- */
 .big {
   position: fixed;
@@ -994,7 +1006,7 @@ body.list-window .pane:not([hidden]) {
   z-index: 50;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   padding: 3vh 3vw;
   background: var(--paper);
   cursor: default;
@@ -1013,7 +1025,7 @@ body.list-window .pane:not([hidden]) {
   font-family: var(--font);
   font-weight: 600;
   line-height: 1.15;
-  text-align: center;
+  text-align: left;
   white-space: pre-line; /* 保留换行；行尾空格不悬挂，免得把宽度撑出去 */
   overflow-wrap: anywhere;
 }

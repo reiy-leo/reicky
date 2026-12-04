@@ -3,7 +3,6 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition, PhysicalSize } from "@tauri-apps/api/window";
 import { openPath, openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { hasRenderable, lineEnd, loadRender, onRenderChange, renderText, toggleTodo } from "./render";
-import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { save } from "@tauri-apps/plugin-dialog";
 import { api, colorOf, COLORS, paperOf, type Note } from "./api";
 import { isDark, onThemeChange, setThemeMode, themeMode, type ThemeMode } from "./theme";
@@ -266,33 +265,23 @@ function newNote() {
 }
 $("btn-new").addEventListener("click", newNote);
 
-// ---------- 剪贴板：拷贝（有选区拷选区，否则整张）/ 粘贴到光标处 ----------
-$("btn-copy").addEventListener("click", async () => {
-  const { selectionStart: a, selectionEnd: b, value } = editor;
-  const text = a !== b ? value.slice(a, b) : value;
-  if (!text) return flash(t.nothingToCopy);
-  try {
-    await writeText(text);
-    flash(a !== b ? t.copiedSel : t.copiedAll);
-  } catch (err) {
-    flash(t.clipFailed(err));
-  }
+// ---------- 等宽字体开关：按窗口 label 记住，大字也跟着用 ----------
+const monoKey = `reicky.mono.${win.label}`;
+let mono = localStorage.getItem(monoKey) === "true";
+function renderMono() {
+  document.body.classList.toggle("mono", mono);
+  $("btn-mono").setAttribute("aria-pressed", String(mono));
+}
+$("btn-mono").addEventListener("mousedown", (e) => e.preventDefault());
+$("btn-mono").addEventListener("click", () => {
+  mono = !mono;
+  localStorage.setItem(monoKey, String(mono));
+  renderMono();
+  fitBig();
+  flash(mono ? t.monoOnNow : t.monoOffNow);
 });
-// mousedown 不抢焦点，保住编辑器里的光标位置
-for (const id of ["btn-copy", "btn-paste"]) $(id).addEventListener("mousedown", (e) => e.preventDefault());
-$("btn-paste").addEventListener("click", async () => {
-  if (note?.archived) return flash(t.readonlyArchived);
-  try {
-    const text = await readText();
-    if (!text) return flash(t.clipEmpty);
-    editor.focus();
-    editor.setRangeText(text, editor.selectionStart, editor.selectionEnd, "end");
-    editor.dispatchEvent(new Event("input"));
-    flash(t.pasted);
-  } catch (err) {
-    flash(t.clipFailed(err));
-  }
-});
+renderMono();
+
 document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") {
     e.preventDefault();
