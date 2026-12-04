@@ -1,4 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { currentMonitor, getCurrentWindow, LogicalSize, PhysicalPosition, PhysicalSize } from "@tauri-apps/api/window";
 import { openPath, openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
@@ -428,6 +429,7 @@ async function exitBig() {
   }
   bigNativeFull = false;
   bigRestore = null;
+  dockQuietUntil = Date.now() + 1000; // 还原位置也会触发 Moved，别顺手吸附了
   editor.focus();
 }
 
@@ -435,6 +437,104 @@ $("btn-big").addEventListener("mousedown", (e) => e.preventDefault()); // 保住
 $("btn-big").addEventListener("click", () => nextBig());
 // 大字里的文字可以选中复制，点击不再退出；退出用 Esc 或再按 ⌘L 切回贴纸
 window.addEventListener("resize", () => requestAnimationFrame(fitBig));
+
+// ---------- 吸附桌面边：拖到屏幕边上松手，贴纸收成一个同色小色块，点色块展开 ----------
+// 任务栏（mac 是菜单栏和 Dock）所在的边不吸附：工作区比整块屏幕小的那条边就是。
+type Edge = "left" | "right" | "top" | "bottom";
+const DOCK_THICK = 10; // 色块厚度，逻辑像素
+const DOCK_LEN = 72; // 色块长度
+const DOCK_SNAP = 16; // 离边多近算靠上
+const dockLabel = `dock-${win.label}`;
+let docked = false;
+let dockQuietUntil = Date.now() + 1500; // 启动时 window-state 还原位置也会触发 Moved
+let dockTimer: number | undefined;
+
+// 拖动时 Moved 一直在发，停下 450ms 才算松手
+win.onMoved(() => {
+  clearTimeout(dockTimer);
+  dockTimer = window.setTimeout(() => tryDock().catch((err) => console.warn(err)), 450);
+});
+
+async function tryDock() {
+  if (docked || bigOn || Date.now() < dockQuietUntil || !(await win.isVisible())) return;
+  const m = await currentMonitor();
+  if (!m) return;
+  const s = m.scaleFactor;
+  const pos = await win.outerPosition();
+  const size = await win.outerSize();
+  const wa = { L: m.workArea.position.x, T: m.workArea.position.y, R: 0, B: 0 };
+  wa.R = wa.L + m.workArea.size.width;
+  wa.B = wa.T + m.workArea.size.height;
+  const scr = { L: m.position.x, T: m.position.y, R: m.position.x + m.size.width, B: m.position.y + m.size.height };
+  const cand: [Edge, number, boolean][] = [
+    ["left", pos.x - wa.L, wa.L === scr.L],
+    ["right", wa.R - (pos.x + size.width), wa.R === scr.R],
+    ["top", pos.y - wa.T, wa.T === scr.T],
+    ["bottom", wa.B - (pos.y + size.height), wa.B === scr.B],
+  ];
+  const hit = cand.filter(([, d, free]) => free && d <= DOCK_SNAP * s).sort((a, b) => a[1] - b[1])[0];
+  if (!hit) return;
+
+  // 色块放在贴纸中线对着的位置，不超出工作区
+  const edge = hit[0];
+  const t = DOCK_THICK * s,
+    l = DOCK_LEN * s;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  const vertical = edge === "left" || edge === "right";
+  const w = vertical ? t : l,
+    h = vertical ? l : t;
+  const x = vertical ? (edge === "left" ? wa.L : wa.R - t) : clamp(pos.x + size.width / 2 - l / 2, wa.L, wa.R - l);
+  const y = vertical ? clamp(pos.y + size.height / 2 - l / 2, wa.T, wa.B - l) : edge === "top" ? wa.T : wa.B - t;
+
+  flushSave();
+  hideTip();
+  palette.hidden = true;
+  const old = await WebviewWindow.getByLabel(dockLabel);
+  if (old) await old.close().catch(() => {});
+  const lg = { x: x / s, y: y / s, w: w / s, h: h / s };
+  const q = new URLSearchParams({
+    target: win.label,
+    color: note?.color ?? "yellow",
+    ...Object.fromEntries(Object.entries(lg).map(([k, v]) => [k, String(v)])),
+  });
+  const dw = new WebviewWindow(dockLabel, {
+    url: `dock.html?${q}`,
+    x: lg.x,
+    y: lg.y,
+    width: lg.w,
+    height: lg.h,
+    title: "reicky",
+    decorations: false,
+    resizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    focus: false,
+    shadow: false,
+  });
+  docked = true;
+  dw.once("tauri://error", (e) => {
+    console.warn(e);
+    undock();
+  });
+  await win.hide();
+}
+
+// 展开：显示贴纸、关掉色块。点色块、从列表打开这张贴纸都会走到这里
+async function undock() {
+  if (!docked) return;
+  docked = false;
+  dockQuietUntil = Date.now() + 1000;
+  const dw = await WebviewWindow.getByLabel(dockLabel);
+  if (dw) await dw.close().catch(() => {});
+  await win.show().catch(() => {});
+  await win.setFocus().catch(() => {});
+}
+listen<string>("reicky-undock", (e) => {
+  if (e.payload === win.label) undock();
+});
+win.onFocusChanged(({ payload: focused }) => {
+  if (focused && docked) undock();
+});
 
 // ---------- ⌘/Ctrl+S：弹系统保存框（默认「下载」/首行.txt），存成文本文件 ----------
 async function exportNote() {

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>reicky</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+      }
+      #block {
+        box-sizing: border-box;
+        height: 100%;
+        border: 1px solid;
+        cursor: pointer;
+      }
+      #block:hover {
+        filter: brightness(0.94);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="block"></div>
+    <script type="module" src="/src/dock.ts"></script>
+  </body>
+</html>
